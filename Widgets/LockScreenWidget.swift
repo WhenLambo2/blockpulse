@@ -81,6 +81,7 @@ struct LockScreenWidgetView: View {
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .widgetAccentable()
+                    .staleDimmed(entry)
                 if entry.metric == .fee {
                     Text("s/vB").font(.system(size: 8))
                 }
@@ -107,7 +108,8 @@ struct LockScreenWidgetView: View {
     }
 
     /// Line 1: price with the 24h change next to it. Line 2: height and fastest fee.
-    /// Line 3: time since the last block, or "as of" once the data is stale.
+    /// Line 3: "▣ 4m · ↻ 2m" (last block age, data age; clock icon once the data is aging),
+    /// or "as of 14:05" with a dimmed price once the data is stale.
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let snapshot = entry.snapshot {
@@ -115,20 +117,49 @@ struct LockScreenWidgetView: View {
                 Text(detailLine(snapshot))
                     .font(.caption)
                     .lineLimit(1)
-                if entry.isStale {
-                    Text("as of \(snapshot.fetchedAt, format: .dateTime.hour().minute())").font(.caption2)
-                } else if let lastBlock = snapshot.lastBlockDate {
-                    Label(Format.minutesAgo(lastBlock, now: entry.date), systemImage: "cube")
-                        .labelStyle(CompactLabelStyle())
-                        .font(.caption2)
-                        .lineLimit(1)
-                }
+                ageLine(snapshot)
+                    .font(.caption2.monospacedDigit())
+                    .lineLimit(1)
+                    .contentTransition(.identity)
             } else {
                 Text("Blockpulse").font(.headline)
                 Text("Open the app to load data").font(.caption2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func ageLine(_ snapshot: BitcoinSnapshot) -> some View {
+        let dataDate = snapshot.dataDate
+        switch entry.freshness {
+        case .stale:
+            Label {
+                Text("as of \(dataDate, format: .dateTime.hour().minute())")
+            } icon: {
+                Image(systemName: "clock.badge.exclamationmark")
+            }
+            .labelStyle(CompactLabelStyle())
+        case .fresh, .aging:
+            HStack(spacing: 4) {
+                if let lastBlock = snapshot.lastBlockDate {
+                    Label(Format.compactAge(lastBlock, now: entry.date), systemImage: "cube")
+                        .labelStyle(CompactLabelStyle())
+                    Text("·")
+                }
+                Label(Format.compactAge(dataDate, now: entry.date),
+                      systemImage: entry.freshness == .aging ? "clock" : "arrow.clockwise")
+                    .labelStyle(CompactLabelStyle())
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityAge(snapshot))
+        }
+    }
+
+    private func accessibilityAge(_ snapshot: BitcoinSnapshot) -> String {
+        var parts: [String] = []
+        if let lastBlock = snapshot.lastBlockDate { parts.append("Last block \(Format.minutesAgo(lastBlock, now: entry.date))") }
+        parts.append("updated \(Format.minutesAgo(snapshot.dataDate, now: entry.date))")
+        return parts.joined(separator: ", ")
     }
 
     /// "₿ €73,541 ▲ 0.39%". Long values first drop a decimal from the change, then shrink;
@@ -147,6 +178,7 @@ struct LockScreenWidgetView: View {
                 .font(.headline)
                 .widgetAccentable()
                 .lineLimit(1)
+                .staleDimmed(entry)
         }
     }
 
@@ -156,6 +188,7 @@ struct LockScreenWidgetView: View {
                 .font(.headline)
                 .widgetAccentable()
                 .layoutPriority(1)
+                .staleDimmed(entry)
             Text(change)
                 .font(.subheadline)
         }
@@ -203,6 +236,7 @@ struct LockScreenWidgetView: View {
     LockScreenWidget()
 } timeline: {
     SnapshotEntry.preview()
+    SnapshotEntry.agingPreview
     SnapshotEntry.stalePreview
     SnapshotEntry.emptyPreview
 }

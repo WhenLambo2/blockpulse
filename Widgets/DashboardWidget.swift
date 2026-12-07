@@ -33,9 +33,7 @@ struct DashboardWidgetView: View {
         let currency = entry.currency
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                WidgetHeader(title: "Blockpulse", systemImage: "bitcoinsign.circle.fill")
-                Spacer()
-                StaleFooter(entry: entry)
+                WidgetHeader(title: "Blockpulse", systemImage: "bitcoinsign.circle.fill", entry: entry)
             }
             if let price = snapshot.price {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -44,6 +42,7 @@ struct DashboardWidgetView: View {
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
+                        .staleDimmed(entry)
                     ChangeText(percent: price.change24hPercent(in: currency)).font(.subheadline.bold())
                     Spacer()
                     if let sats = price.satsPerUnit(in: currency) {

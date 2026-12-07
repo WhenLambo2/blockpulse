@@ -68,23 +68,44 @@ import Testing
         #expect(SnapshotStore(fileURL: url).load() == nil)
     }
 
-    @Test func refreshPolicy() {
+    @Test func freshnessTiers() {
         let now = Date(timeIntervalSince1970: 1_000_000)
-        #expect(RefreshPolicy.nextReload(for: .live, now: now) == now.addingTimeInterval(15 * 60))
-        #expect(RefreshPolicy.nextReload(for: .cache, now: now) == now.addingTimeInterval(5 * 60))
-        #expect(RefreshPolicy.nextReload(for: .none, now: now) == now.addingTimeInterval(5 * 60))
-        // Fresh snapshot: one entry now plus one at the moment it turns stale.
-        #expect(RefreshPolicy.entryDates(now: now, fetchedAt: now) == [now, now.addingTimeInterval(30 * 60 + 1)])
-        // Already stale: just now.
-        #expect(RefreshPolicy.entryDates(now: now, fetchedAt: now.addingTimeInterval(-3600)) == [now])
-        #expect(RefreshPolicy.entryDates(now: now, fetchedAt: nil) == [now])
-        // Minute entries until the next reload, merged with the stale moment.
-        let minutes = RefreshPolicy.entryDates(now: now, fetchedAt: now, until: now.addingTimeInterval(15 * 60))
-        #expect(minutes.count == 16)
-        #expect(minutes.first == now)
-        #expect(minutes[1] == now.addingTimeInterval(60))
-        #expect(minutes.last == now.addingTimeInterval(30 * 60 + 1))
-        #expect(RefreshPolicy.entryDates(now: now, fetchedAt: nil, until: now.addingTimeInterval(5 * 60)).count == 5)
+        #expect(RefreshPolicy.freshness(of: now, now: now) == .fresh)
+        #expect(RefreshPolicy.freshness(of: now.addingTimeInterval(-15 * 60), now: now) == .fresh)
+        #expect(RefreshPolicy.freshness(of: now.addingTimeInterval(-16 * 60), now: now) == .aging)
+        #expect(RefreshPolicy.freshness(of: now.addingTimeInterval(-60 * 60), now: now) == .aging)
+        #expect(RefreshPolicy.freshness(of: now.addingTimeInterval(-61 * 60), now: now) == .stale)
+    }
+
+    @Test func dataDateFollowsOldPrice() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        var snap = BitcoinSnapshot.sample(fetchedAt: now)
+        #expect(snap.dataDate == now)
+        snap.price?.updatedAt = now.addingTimeInterval(-3 * 60)  // normal feed lag: ignored
+        #expect(snap.dataDate == now)
+        snap.price?.updatedAt = now.addingTimeInterval(-25 * 60)  // price filled from cache
+        #expect(snap.dataDate == now.addingTimeInterval(-25 * 60))
+        #expect(snap.freshness(now: now) == .aging)
+        snap.price = nil
+        #expect(snap.dataDate == now)
+    }
+
+    @Test func entryDates() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(RefreshPolicy.entryDates(now: now, dataDate: nil) == [now])
+        // Already stale: just now, the label is a fixed time.
+        #expect(RefreshPolicy.entryDates(now: now, dataDate: now.addingTimeInterval(-2 * 3600)) == [now])
+        // Fresh: every minute up to the stale moment, plus the aging and stale moments.
+        let fresh = RefreshPolicy.entryDates(now: now, dataDate: now)
+        #expect(fresh.first == now)
+        #expect(fresh[1] == now.addingTimeInterval(60))
+        #expect(fresh.contains(now.addingTimeInterval(15 * 60 + 1)))
+        #expect(fresh.last == now.addingTimeInterval(60 * 60 + 1))
+        #expect(fresh.count == 63)  // now, 60 minute marks, aging and stale moments
+        #expect(fresh.count <= 64)
+        // Minute marks follow the data's age, not the reload time.
+        let older = RefreshPolicy.entryDates(now: now, dataDate: now.addingTimeInterval(-90))
+        #expect(older[1] == now.addingTimeInterval(30))
     }
 
     @Test func nextReloadForResult() {
@@ -92,12 +113,17 @@ import Testing
         let snap = BitcoinSnapshot.sample(fetchedAt: now)
         let clean = SnapshotResult(snapshot: snap, source: .live, error: nil)
         let partial = SnapshotResult(snapshot: snap, source: .live, error: .http(500))
-        let cached = SnapshotResult(snapshot: snap, source: .cache, error: .rateLimited)
         let none = SnapshotResult(snapshot: nil, source: .none, error: .network("offline"))
         #expect(RefreshPolicy.nextReload(for: clean, now: now) == now.addingTimeInterval(15 * 60))
         #expect(RefreshPolicy.nextReload(for: partial, now: now) == now.addingTimeInterval(5 * 60))
-        #expect(RefreshPolicy.nextReload(for: cached, now: now) == now.addingTimeInterval(5 * 60))
         #expect(RefreshPolicy.nextReload(for: none, now: now) == now.addingTimeInterval(5 * 60))
+        // Failures back off with the age of the cached data: half its age, 5 to 30 minutes.
+        func cached(_ age: TimeInterval) -> SnapshotResult {
+            SnapshotResult(snapshot: .sample(fetchedAt: now.addingTimeInterval(-age)), source: .cache, error: .rateLimited)
+        }
+        #expect(RefreshPolicy.nextReload(for: cached(4 * 60), now: now) == now.addingTimeInterval(5 * 60))
+        #expect(RefreshPolicy.nextReload(for: cached(20 * 60), now: now) == now.addingTimeInterval(10 * 60))
+        #expect(RefreshPolicy.nextReload(for: cached(3 * 3600), now: now) == now.addingTimeInterval(30 * 60))
     }
 
     private func tempFile() -> URL {

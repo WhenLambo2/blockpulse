@@ -24,11 +24,10 @@ struct FeesWidgetView: View {
             if let snapshot = entry.snapshot, let fees = snapshot.fees {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        WidgetHeader(title: "Fees", systemImage: "gauge.with.dots.needle.33percent")
+                        WidgetHeader(title: "Fees", systemImage: "gauge.with.dots.needle.33percent", entry: entry)
                         Spacer(minLength: 0)
-                        FeeGrid(fees: fees)
+                        FeeGrid(fees: fees).staleDimmed(entry)
                         Text("sat/vB").font(.caption2).foregroundStyle(.secondary)
-                        StaleFooter(entry: entry)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     if family == .systemMedium, let mempool = snapshot.mempool {

@@ -8,6 +8,7 @@ struct BlockpulseApp: App {
     /// Launch argument `-selectedTab charts` (or `explore`, `settings`) opens that tab (used for CI screenshots).
     @AppStorage("selectedTab") private var selectedTab = "pulse"
     @State private var appState = AppState()
+    @Environment(\.scenePhase) private var scenePhase
 
     private var appearance: Appearance { Appearance(rawValue: appearanceRaw) ?? .dark }
 
@@ -67,6 +68,12 @@ struct BlockpulseApp: App {
                 appState.requestedTab = nil
             }
             .onChange(of: appearanceRaw) { _, _ in applyToWindows(appearance) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { BackgroundRefresh.schedule() }
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await BackgroundRefresh.run()
         }
     }
 

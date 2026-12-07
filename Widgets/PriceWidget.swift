@@ -33,7 +33,7 @@ struct PriceWidgetView: View {
     private func content(_ price: PriceInfo) -> some View {
         let currency = entry.currency
         return VStack(alignment: .leading, spacing: 3) {
-            WidgetHeader(title: "Bitcoin", systemImage: "bitcoinsign.circle.fill")
+            WidgetHeader(title: "Bitcoin", systemImage: "bitcoinsign.circle.fill", entry: entry)
             Spacer(minLength: 0)
             Text(Format.price(price.price(in: currency), currency))
                 .font(.system(.title2, design: .rounded).bold())
@@ -41,6 +41,7 @@ struct PriceWidgetView: View {
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .contentTransition(.numericText())
+                .staleDimmed(entry)
             ChangeText(percent: price.change24hPercent(in: currency))
                 .font(.caption.bold())
             if let sats = price.satsPerUnit(in: currency) {
@@ -59,7 +60,6 @@ struct PriceWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             }
-            StaleFooter(entry: entry)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }

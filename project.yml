@@ -44,6 +44,8 @@ targets:
           - CFBundleURLName: nl.arterion.blockpulse
             CFBundleURLSchemes: [blockpulse]
         LSRequiresIPhoneOS: true
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [nl.arterion.blockpulse.refresh]
     entitlements:
       path: App/Blockpulse.entitlements
       properties:

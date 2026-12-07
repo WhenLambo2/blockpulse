@@ -73,6 +73,10 @@ import Testing
         #expect(Format.minutesAgo(now.addingTimeInterval(-30), now: now) == "just now")
         #expect(Format.minutesAgo(now.addingTimeInterval(-5 * 60 - 29), now: now) == "5 min ago")
         #expect(Format.minutesAgo(now.addingTimeInterval(-65 * 60), now: now) == "1 hr 5 min ago")
+        #expect(Format.compactAge(now.addingTimeInterval(-30), now: now) == "now")
+        #expect(Format.compactAge(now.addingTimeInterval(-4 * 60 - 59), now: now) == "4m")
+        #expect(Format.compactAge(now.addingTimeInterval(-60 * 60), now: now) == "1h")
+        #expect(Format.compactAge(now.addingTimeInterval(-65 * 60), now: now) == "1h 5m")
         #expect(Format.minutesAgo(now.addingTimeInterval(-120 * 60), now: now) == "2 hr ago")
         #expect(Format.minutesAgo(now.addingTimeInterval(60), now: now) == "just now")
     }

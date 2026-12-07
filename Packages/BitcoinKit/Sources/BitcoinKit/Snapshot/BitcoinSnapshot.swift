@@ -75,6 +75,19 @@ public struct BitcoinSnapshot: Codable, Sendable, Equatable {
     public var lastBlockDate: Date? { blocks.first?.timestamp }
     public var isEmpty: Bool { price == nil && blocks.isEmpty && fees == nil && mempool == nil && difficulty == nil }
 
+    /// When the shown data was current: the fetch time, unless the price is clearly older
+    /// (filled from cache after a failed price call, or a lagging price feed).
+    public var dataDate: Date {
+        guard let updated = price?.updatedAt,
+              fetchedAt.timeIntervalSince(updated) > Self.priceLagTolerance else { return fetchedAt }
+        return updated
+    }
+
+    /// mempool.space refreshes its price every few minutes; older than this counts against freshness.
+    public static let priceLagTolerance: TimeInterval = 10 * 60
+
+    public func freshness(now: Date) -> Freshness { RefreshPolicy.freshness(of: dataDate, now: now) }
+
     public func isStale(now: Date, threshold: TimeInterval = RefreshPolicy.staleThreshold) -> Bool {
         now.timeIntervalSince(fetchedAt) > threshold
     }

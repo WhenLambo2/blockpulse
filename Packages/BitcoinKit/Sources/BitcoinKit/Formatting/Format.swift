@@ -86,6 +86,15 @@ public enum Format {
         return rest == 0 ? "\(hours) hr ago" : "\(hours) hr \(rest) min ago"
     }
 
+    /// Compact age for tight widget lines: "now", "4m", "1h", "1h 5m".
+    public static func compactAge(_ date: Date, now: Date) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
+        if minutes < 1 { return "now" }
+        if minutes < 60 { return "\(minutes)m" }
+        let hours = minutes / 60, rest = minutes % 60
+        return rest == 0 ? "\(hours)h" : "\(hours)h \(rest)m"
+    }
+
     /// "#971,150"
     public static func blockHeight(_ height: Int) -> String { "#" + grouped(Double(height)) }
 

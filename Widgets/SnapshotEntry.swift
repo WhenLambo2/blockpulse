@@ -9,8 +9,9 @@ struct SnapshotEntry: TimelineEntry {
     let currency: Currency
     var metric: LockMetric = .price
 
-    /// True once the shown data is older than RefreshPolicy.staleThreshold at this entry's date.
-    var isStale: Bool { snapshot?.isStale(now: date) ?? false }
+    /// How current the shown data is at this entry's date (see RefreshPolicy.freshness).
+    var freshness: Freshness { snapshot?.freshness(now: date) ?? .fresh }
+    var isStale: Bool { freshness == .stale }
 
     static func preview(
         _ snapshot: BitcoinSnapshot? = .sample(),
@@ -22,9 +23,14 @@ struct SnapshotEntry: TimelineEntry {
         SnapshotEntry(date: date, snapshot: snapshot, source: source, currency: currency, metric: metric)
     }
 
-    /// Cached snapshot fetched an hour ago, shown now: renders the stale label.
+    /// Cached snapshot fetched 25 minutes ago: renders the highlighted age.
+    static var agingPreview: SnapshotEntry {
+        preview(.sample(fetchedAt: .now.addingTimeInterval(-25 * 60)), source: .cache)
+    }
+
+    /// Cached snapshot fetched two hours ago: renders dimmed values and "as of".
     static var stalePreview: SnapshotEntry {
-        preview(.sample(fetchedAt: .now.addingTimeInterval(-3600)), source: .cache)
+        preview(.sample(fetchedAt: .now.addingTimeInterval(-2 * 3600)), source: .cache)
     }
 
     static var emptyPreview: SnapshotEntry { preview(nil, source: .none) }

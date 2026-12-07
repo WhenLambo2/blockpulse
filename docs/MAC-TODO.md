@@ -106,3 +106,11 @@ Asked by the mempool.space team: the blocks graphic must not look like theirs (n
 - [ ] Search tab (was Explore): tab bar and Settings section header say "Search".
 - [ ] Pulse line: mined blocks are solid cubes on the left, oldest first; the heartbeat with "now" and minutes since the last block sits in the middle; outlined pending cubes on the right get brighter with higher fees. A new block slides the strip back to "now" unless you are scrolling.
 - [ ] Labels fit at the largest Dynamic Type sizes, dark and light.
+
+## Widget freshness (2026-12)
+
+- [ ] Home Screen widgets: header shows "↻ 4m" (fresh), orange clock "25m" after 15 min, clock-alert "14:05" plus dimmed value after 60 min. Check the small Blocks widget header fits ("Latest block" + badge) without truncating the title.
+- [ ] Lock Screen rectangular line 3 reads "▣ 4m · ↻ 2m" and fits on the smallest iPhone; after 60 min "as of 14:05" with the price dimmed.
+- [ ] The age ticks every minute without a crossfade (`.contentTransition(.identity)`), and the price only animates when it actually changes.
+- [ ] Background App Refresh: in Xcode, Debug > Simulate Background Fetch (or `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"nl.arterion.blockpulse.refresh"]`) refreshes the cache and reloads widgets.
+- [ ] With the app open on the Blockpulse tab, widgets pick up a new block or price within a minute after going back to the Home Screen.

@@ -22,30 +22,66 @@ extension View {
 struct WidgetHeader: View {
     let title: String
     let systemImage: String
+    /// When set, the data age sits at the trailing end of the header.
+    var entry: SnapshotEntry? = nil
 
     var body: some View {
-        Label(title, systemImage: systemImage)
-            .font(.caption.bold())
-            .foregroundStyle(Theme.accent)
-            .widgetAccentable()
-            .lineLimit(1)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.bold())
+                .foregroundStyle(Theme.accent)
+                .widgetAccentable()
+                .lineLimit(1)
+            if let entry {
+                Spacer(minLength: 2)
+                FreshnessBadge(entry: entry)
+            }
+        }
     }
 }
 
-struct StaleFooter: View {
+/// Age of the shown data, for Home Screen widgets: "↻ 4m" (fresh), orange "🕓 25m" (aging),
+/// "🕓! 14:05" (stale, time of the data). Never animates, so a ticking age doesn't look like new data.
+struct FreshnessBadge: View {
     let entry: SnapshotEntry
 
     var body: some View {
-        if entry.isStale, let snapshot = entry.snapshot {
-            Label {
-                Text("as of \(snapshot.fetchedAt, format: .dateTime.hour().minute())")
-            } icon: {
-                Image(systemName: "clock.badge.exclamationmark")
+        if let snapshot = entry.snapshot {
+            let date = snapshot.dataDate
+            HStack(spacing: 2) {
+                switch entry.freshness {
+                case .fresh:
+                    Image(systemName: "arrow.clockwise")
+                    Text(Format.compactAge(date, now: entry.date))
+                case .aging:
+                    Image(systemName: "clock")
+                    Text(Format.compactAge(date, now: entry.date))
+                case .stale:
+                    Image(systemName: "clock.badge.exclamationmark")
+                    Text(date, format: .dateTime.hour().minute())
+                }
             }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(entry.freshness == .aging ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
             .lineLimit(1)
+            .fixedSize()
+            .contentTransition(.identity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText(date))
         }
+    }
+
+    private func accessibilityText(_ date: Date) -> String {
+        entry.isStale
+            ? "Data as of \(date.formatted(date: .omitted, time: .shortened))"
+            : "Updated \(Format.minutesAgo(date, now: entry.date))"
+    }
+}
+
+extension View {
+    /// Dims a value once the data is stale (over an hour old).
+    func staleDimmed(_ entry: SnapshotEntry) -> some View {
+        opacity(entry.isStale ? 0.45 : 1)
     }
 }
 

@@ -46,20 +46,20 @@ struct BlocksWidgetView: View {
 
     private func tipColumn(_ tip: BlockSummary) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            WidgetHeader(title: "Latest block", systemImage: "cube.fill")
+            WidgetHeader(title: "Latest block", systemImage: "cube.fill", entry: entry)
             Spacer(minLength: 0)
             Text(Format.blockHeight(tip.height))
                 .font(.system(.title2, design: .rounded).bold())
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .staleDimmed(entry)
             Text("\(tip.timestamp, style: .relative) ago")
                 .font(.caption)
                 .lineLimit(1)
             if let pool = tip.poolName {
                 Text(pool).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
-            StaleFooter(entry: entry)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
